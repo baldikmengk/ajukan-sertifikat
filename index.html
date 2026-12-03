@@ -121,9 +121,9 @@ a.btn { display:inline-block; text-decoration:none; }
   <col>
   <col style="width:130px">
   <col style="width:120px">
-  <col style="width:200px">
+  <col style="width:260px">
 </colgroup>
-<thead><tr><th>No</th><th>Sekolah</th><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th>Sertifikat</th></tr></thead>
+<thead><tr><th>No</th><th>Sekolah</th><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th>Unduhan</th></tr></thead>
 <tbody id="tbAntrian"><tr><td colspan="6">Memuat...</td></tr></tbody>
 </table>
 </div>
@@ -349,11 +349,14 @@ google.script.run.withSuccessHandler(function (d) { DATA_ANTRIAN = d; renderAntr
 .getAntrian();
 }
 /* Sel sertifikat untuk satu kegiatan: tombol unduh sendiri per kegiatan (terbuka setelah kode diisi satu kali per permohonan) */
-function sertCell(r, ri, k, st) {
+function sertCell(r, ri, k, st, isKodeRow) {
 if (st !== 'Terbit') return '-';
-var u = LINKS[r.id] && LINKS[r.id][k];
+var sudahBuka = !!LINKS[r.id];
+var u = sudahBuka && LINKS[r.id][k];
 if (u) return '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">&#8595; Unduh</a>';
-return '<span class="small">Isi kode verifikasi</span>';
+if (sudahBuka) return '<span class="small">Belum tersedia</span>';
+if (isKodeRow) return kodeBox(r, ri);
+return '<span class="small">Isi kode di baris atas</span>';
 }
 /* Kotak kode verifikasi: satu isian per permohonan */
 function kodeBox(r, ri) {
@@ -370,18 +373,21 @@ DATA_ANTRIAN.forEach(function (r, ri) {
 if (f && r.sekolah !== f) return;
 var n = Math.max(r.kegiatan.length, 1);
 var cat = r.catatan ? '<div class="small">' + esc(r.catatan) + '</div>' : '';
+var sts = [];
+for (var q = 0; q < n; q++) sts.push((r.statusItem && r.statusItem[q]) || r.status);
+var kodeK = sts.indexOf('Terbit');
 for (var k = 0; k < n; k++) {
 var nama = r.kegiatan[k] || '-';
 var st = (r.statusItem && r.statusItem[k]) || r.status;
 html += '<tr class="' + (k < n - 1 ? 'in' : '') + '">';
 if (k === 0) {
 html += '<td class="sp" rowspan="' + n + '">' + esc(r.id) + '</td>' +
-'<td class="sp" rowspan="' + n + '">' + esc(r.sekolah) + '<div class="small">' + esc(r.hal) + '</div>' + cat + kodeBox(r, ri) + '</td>';
+'<td class="sp" rowspan="' + n + '">' + esc(r.sekolah) + '<div class="small">' + esc(r.hal) + '</div>' + cat + '</td>';
 }
 html += '<td><b>' + esc(nama) + '</b></td>';
 if (k === 0) html += '<td class="sp" rowspan="' + n + '">' + esc(r.waktu) + '</td>';
 html += '<td><span class="badge ' + esc(st) + '">' + esc(st) + '</span></td>' +
-'<td class="dl">' + sertCell(r, ri, k, st) + '</td></tr>';
+'<td class="dl">' + sertCell(r, ri, k, st, k === kodeK) + '</td></tr>';
 }
 });
 $('tbAntrian').innerHTML = html || '<tr><td colspan="6">Belum ada permohonan.</td></tr>';
