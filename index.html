@@ -340,23 +340,31 @@ reset();
 function reset() { $('btnKirim').disabled = false; $('btnKirim').textContent = 'Kirim Permohonan'; }
 }
 /* ---- Antrian ---- */
-var KODE = {}, LINKS = {};
+var KODE = {}, LINKS = {}, FORM_OPEN = {};
 function loadAntrian() {
-LINKS = {};
+LINKS = {}; FORM_OPEN = {};
 $('tbAntrian').innerHTML = '<tr><td colspan="6">Memuat...</td></tr>';
 google.script.run.withSuccessHandler(function (d) { DATA_ANTRIAN = d; renderAntrian(); })
 .withFailureHandler(function (e) { $('tbAntrian').innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>'; })
 .getAntrian();
 }
 /* Sel sertifikat untuk satu kegiatan: tombol unduh sendiri per kegiatan (terbuka setelah kode diisi satu kali per permohonan) */
-function sertCell(r, ri, k, st, isKodeRow) {
+function sertCell(r, ri, k, st) {
 if (st !== 'Terbit') return '-';
-var sudahBuka = !!LINKS[r.id];
-var u = sudahBuka && LINKS[r.id][k];
+if (LINKS[r.id]) {
+var u = LINKS[r.id][k];
 if (u) return '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">&#8595; Unduh</a>';
-if (sudahBuka) return '<span class="small">Belum tersedia</span>';
-if (isKodeRow) return kodeBox(r, ri);
-return '<span class="small">Isi kode di baris atas</span>';
+return '<span class="small">Belum tersedia</span>';
+}
+if (FORM_OPEN[r.id] === k) return kodeBox(r, ri);
+return '<button class="btn sec" onclick="bukaForm(' + ri + ',' + k + ')">&#8595; Unduh</button>';
+}
+/* Klik Unduh: tampilkan isian kode di baris itu, lalu fokus ke kolom kode */
+function bukaForm(ri, k) {
+var r = DATA_ANTRIAN[ri];
+FORM_OPEN[r.id] = k;
+renderAntrian();
+setTimeout(function () { var el = $('kd' + ri); if (el) el.focus(); }, 0);
 }
 /* Kotak kode verifikasi: satu isian per permohonan */
 function kodeBox(r, ri) {
