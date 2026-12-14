@@ -3,8 +3,6 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sistem Informasi Permohonan Sertifikat Kegiatan SMA/SMK</title>
 <style>
 :root { --bg:#f4f6fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --pri:#1a56db; --line:#e5e7eb; }
 * { box-sizing:border-box; }
@@ -12,11 +10,11 @@ body { margin:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; background:var(
 header { background:linear-gradient(135deg,#1a56db,#0e3a9e); color:#fff; padding:22px 16px; text-align:center; }
 header h1 { margin:0; font-size:1.25rem; line-height:1.3; }
 header p { margin:4px 0 0; font-size:.95rem; opacity:.95; }
-footer { text-align:center; padding:18px 12px 28px; font-size:.8rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--line); max-width:1200px; margin:0 auto; }
+footer { text-align:center; padding:18px 12px 28px; font-size:.8rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--line); max-width:920px; margin:0 auto; }
 nav { display:flex; justify-content:center; gap:6px; padding:12px; flex-wrap:wrap; }
 nav button { border:1px solid var(--line); background:#fff; padding:9px 18px; border-radius:999px; cursor:pointer; font-size:.9rem; }
 nav button.on { background:var(--pri); color:#fff; border-color:var(--pri); }
-main { max-width:1200px; margin:0 auto; padding:0 12px 40px; }
+main { max-width:920px; margin:0 auto; padding:0 12px 40px; }
 .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:14px; }
 label { display:block; font-weight:600; font-size:.88rem; margin:14px 0 5px; }
 select, input[type=text], input[type=password], input[type=file], textarea {
@@ -59,21 +57,6 @@ a.btn { display:inline-block; text-decoration:none; }
 .kgrid input[type=file] { padding:8px; font-size:.85rem; }
 .knote { padding-top:30px; }
 @media (max-width:640px) { .kgrid { grid-template-columns:1fr; } .knote { padding-top:0; } }
-
-/* ---- Perbaikan tabel antrian & admin ---- */
-.antr { min-width:980px; }
-.antr th, .antr td { padding:12px 10px; }
-.antr th { white-space:nowrap; }
-.antr td:first-child { white-space:nowrap; }
-.antr td:nth-child(4) { white-space:nowrap; }
-.antr td:nth-child(5) { white-space:nowrap; }
-.antr td.dl { white-space:nowrap; }
-.antr td b { font-weight:600; }
-.antr td .small { margin-top:2px; }
-.antr td input[type=text] { font-size:.85rem; }
-@media (max-width:640px) {
-  main { padding:0 8px 32px; }
-}
 </style>
 </head>
 <body>
@@ -94,7 +77,7 @@ a.btn { display:inline-block; text-decoration:none; }
 <label>Hal</label>
 <input type="text" id="hal" value="Permohonan Penerbitan Sertifikat" readonly>
 <div id="konsepList"></div>
-<div class="hint">Surat permohonan: PDF / JPG / PNG / DOC. Konsep sertifikat: Word (.doc / .docx). Daftar peserta: CSV (.csv). Maksimal 5 MB per file.</div>
+<div class="hint">Surat permohonan: PDF / JPG / PNG / DOC. Konsep sertifikat: link Canva dengan akses editing untuk semua. Daftar peserta: CSV (.csv). Maksimal 5 MB per file.</div>
 <button class="btn" id="btnKirim" onclick="kirim()">Kirim Permohonan</button>
 <div id="msgForm" class="msg"></div>
 <!-- Penampung kotak surat permohonan (dipindah otomatis ke Kegiatan 1 oleh script) -->
@@ -115,15 +98,7 @@ a.btn { display:inline-block; text-decoration:none; }
 </div>
 <div class="wrap" style="margin-top:14px">
 <table class="antr">
-<colgroup>
-  <col style="width:140px">
-  <col style="width:250px">
-  <col>
-  <col style="width:130px">
-  <col style="width:120px">
-  <col style="width:260px">
-</colgroup>
-<thead><tr><th>No</th><th>Sekolah</th><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th>Unduhan</th></tr></thead>
+<thead><tr><th>No</th><th>Sekolah</th><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th>Sertifikat</th></tr></thead>
 <tbody id="tbAntrian"><tr><td colspan="6">Memuat...</td></tr></tbody>
 </table>
 </div>
@@ -166,55 +141,6 @@ Credit By Triyuliant<br>
 CP WA : <a href="https://wa.me/6287838222867" target="_blank" rel="noopener">087838222867</a>
 </footer>
 <script>
-/* Penghubung GitHub Pages -> Google Apps Script.
-   Di Google Apps Script, google.script.run sudah ada dan blok ini tidak melakukan apa-apa.
-   Di GitHub Pages, google.script.run ditiru: setiap pemanggilan dikirim ke web app Apps Script (doPost).
-   Jika alamat deployment berubah, ganti nilai SERTIFIKAT_API_URL di bawah. */
-(function () {
-  var SERTIFIKAT_API_URL = 'https://script.google.com/macros/s/AKfycbxuVwyMEFGqJ3Pf_SgQuohhtkfqpC_At5SImek6xr5asH1Vb1WBYu92WcwedNOdbzsXQQ/exec';
-  if (window.google && google.script && google.script.run) return;   // sedang berjalan di Apps Script
-
-  function panggil(nama, args, ok, gagal) {
-    function galat(pesan) { if (gagal) gagal({ message: pesan }); else console.error(pesan); }
-    fetch(SERTIFIKAT_API_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain: tanpa preflight CORS
-      body: JSON.stringify({ fn: nama, args: args })
-    })
-      .then(function (r) { return r.text(); })
-      .then(function (teks) {
-        var d;
-        try { d = JSON.parse(teks); }
-        catch (x) { throw new Error('Respons server tidak valid. Periksa deployment Apps Script (akses: Siapa saja, versi terbaru).'); }
-        if (d && d.ok) { if (ok) ok(d.data); }
-        else galat((d && d.error) || 'Terjadi kesalahan di server.');
-      })
-      .catch(function (x) {
-        var m = String((x && x.message) || x);
-        galat(/failed to fetch|networkerror|load failed/i.test(m)
-          ? 'Tidak dapat terhubung ke server. Periksa koneksi internet dan pengaturan deployment Apps Script.' : m);
-      });
-  }
-
-  function runner(ok, gagal) {
-    return new Proxy({}, {
-      get: function (_, nama) {
-        if (typeof nama !== 'string' || nama === 'then') return undefined;
-        if (nama === 'withSuccessHandler') return function (f) { return runner(f, gagal); };
-        if (nama === 'withFailureHandler') return function (f) { return runner(ok, f); };
-        if (nama === 'withUserObject') return function () { return runner(ok, gagal); };
-        return function () { panggil(nama, Array.prototype.slice.call(arguments), ok, gagal); };
-      }
-    });
-  }
-
-  window.google = window.google || {};
-  window.google.script = window.google.script || {};
-  window.google.script.run = runner();
-})();
-</script>
-<script>
 var DATA_ANTRIAN = [], DATA_ADMIN = [], PIN = '';
 var MAX = 5 * 1024 * 1024;
 function $(id) { return document.getElementById(id); }
@@ -256,6 +182,7 @@ r.readAsDataURL(f);
 }
 /* ---- Daftar konsep sertifikat (lebih dari satu) ---- */
 var MAX_KONSEP = 5, MAX_TOTAL = 15 * 1024 * 1024;
+var CANVA_RE = /^https:\/\/([a-z0-9-]+\.)?canva\.com\//i;
 var SURAT_BOX = null;
 function renumberKonsep() {
 var holder = $('suratHolder');
@@ -276,8 +203,8 @@ d.innerHTML = '<div class="khead"><div class="knum"></div></div>' +
 '<input type="text" class="kkeg" maxlength="250" placeholder="Nama kegiatan, contoh: Workshop TEFA">' +
 '<div class="kgrid">' +
 '<div class="ksurat"></div>' +
-'<div><label>Upload Konsep</label><input type="file" class="kfile" accept=".doc,.docx">' +
-'<div class="hint">Word (.doc / .docx), maks. 5 MB.</div></div>' +
+'<div><label>Link Canva Konsep</label><input type="url" class="kcanva" placeholder="https://www.canva.com/design/...">' +
+'<div class="hint">Sertakan link Canva dengan akses <b>editing untuk semua</b> (Share &gt; Anyone with the link &gt; Can edit).</div></div>' +
 '<div><label>Upload Daftar Peserta (CSV)</label><input type="file" class="kpes" accept=".csv,text/csv">' +
 '<div class="hint">Format CSV (.csv), maks. 5 MB.</div></div>' +
 '</div>';
@@ -296,29 +223,26 @@ function kirim() {
 var m = $('msgForm'); m.className = 'msg';
 var sek = $('sekolah').value;
 if (!sek) return show(m, 'err', 'Pilih nama sekolah terlebih dahulu.');
-var kfiles = Array.prototype.slice.call(document.querySelectorAll('#konsepList .kfile'));
+var kanva = Array.prototype.slice.call(document.querySelectorAll('#konsepList .kcanva'));
 var pfiles = Array.prototype.slice.call(document.querySelectorAll('#konsepList .kpes'));
 var kegs = Array.prototype.map.call(document.querySelectorAll('#konsepList .kkeg'), function (x) { return x.value.trim(); });
-var total = $('surat').files[0] ? $('surat').files[0].size : 0;
-for (var k = 0; k < kfiles.length; k++) {
-var kf = kfiles[k].files[0];
+var links = kanva.map(function (x) { return x.value.trim(); });
+if (!$('surat').files[0]) return show(m, 'err', 'Surat permohonan wajib diunggah.');
+var total = $('surat').files[0].size;
+for (var k = 0; k < kanva.length; k++) {
 if (!kegs[k]) return show(m, 'err', 'Nama kegiatan ' + (k + 1) + ' wajib diisi.');
-if (!kf) return show(m, 'err', 'Konsep sertifikat untuk kegiatan ' + (k + 1) + ' belum dipilih. Pilih file atau klik Hapus pada baris itu.');
-if (['doc', 'docx'].indexOf(kf.name.split('.').pop().toLowerCase()) < 0)
-return show(m, 'err', 'Konsep sertifikat ' + (k + 1) + ' harus berformat .doc atau .docx.');
-total += kf.size;
+if (!links[k]) return show(m, 'err', 'Link Canva konsep untuk kegiatan ' + (k + 1) + ' belum diisi.');
+if (!CANVA_RE.test(links[k])) return show(m, 'err', 'Konsep ' + (k + 1) + ' harus berupa link Canva (https://www.canva.com/...).');
 var pf = pfiles[k].files[0];
 if (!pf) return show(m, 'err', 'Daftar peserta (CSV) untuk kegiatan ' + (k + 1) + ' belum dipilih.');
-if (pf.name.split('.').pop().toLowerCase() !== 'csv')
-return show(m, 'err', 'Daftar peserta ' + (k + 1) + ' harus berformat .csv.');
+if (pf.name.split('.').pop().toLowerCase() !== 'csv') return show(m, 'err', 'Daftar peserta ' + (k + 1) + ' harus berformat .csv.');
 total += pf.size;
 }
-if (!$('surat').files[0]) return show(m, 'err', 'Surat permohonan wajib diunggah.');
 if (total > MAX_TOTAL) return show(m, 'err', 'Total ukuran berkas melebihi 15 MB.');
+
 $('btnKirim').disabled = true; $('btnKirim').textContent = 'Mengirim...';
-Promise.all([readFile($('surat'), 'Surat permohonan')].concat(kfiles.map(function (inp, i) {
-return readFile(inp, 'Konsep sertifikat ' + (i + 1));
-})).concat(pfiles.map(function (inp, i) {
+
+Promise.all([readFile($('surat'), 'Surat permohonan')].concat(pfiles.map(function (inp, i) {
 return readFile(inp, 'Daftar peserta ' + (i + 1));
 })))
 .then(function (f) {
@@ -334,15 +258,15 @@ $('surat').value = ''; resetKonsep();
 reset();
 })
 .withFailureHandler(function (e) { show(m, 'err', e.message); reset(); })
-.submitPermohonan({ sekolah: sek, surat: f[0], konsep: f.slice(1, 1 + kfiles.length).map(function (x, i) { x.kegiatan = kegs[i]; x.peserta = f[1 + kfiles.length + i]; return x; }) });
+.submitPermohonan({ sekolah: sek, surat: f[0], konsep: kegs.map(function (keg, i) { return { kegiatan: keg, link: links[i], peserta: f[1 + i] }; }) });
 })
 .catch(function (e) { show(m, 'err', e.message); reset(); });
-function reset() { $('btnKirim').disabled = false; $('btnKirim').textContent = 'Kirim Permohonan'; }
 }
+function reset() { $('btnKirim').disabled = false; $('btnKirim').textContent = 'Kirim Permohonan'; }
 /* ---- Antrian ---- */
-var KODE = {}, LINKS = {}, FORM_OPEN = {};
+var KODE = {}, LINKS = {};
 function loadAntrian() {
-LINKS = {}; FORM_OPEN = {};
+LINKS = {};
 $('tbAntrian').innerHTML = '<tr><td colspan="6">Memuat...</td></tr>';
 google.script.run.withSuccessHandler(function (d) { DATA_ANTRIAN = d; renderAntrian(); })
 .withFailureHandler(function (e) { $('tbAntrian').innerHTML = '<tr><td colspan="6">' + esc(e.message) + '</td></tr>'; })
@@ -351,20 +275,9 @@ google.script.run.withSuccessHandler(function (d) { DATA_ANTRIAN = d; renderAntr
 /* Sel sertifikat untuk satu kegiatan: tombol unduh sendiri per kegiatan (terbuka setelah kode diisi satu kali per permohonan) */
 function sertCell(r, ri, k, st) {
 if (st !== 'Terbit') return '-';
-if (LINKS[r.id]) {
-var u = LINKS[r.id][k];
+var u = LINKS[r.id] && LINKS[r.id][k];
 if (u) return '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">&#8595; Unduh</a>';
-return '<span class="small">Belum tersedia</span>';
-}
-if (FORM_OPEN[r.id] === k) return kodeBox(r, ri);
-return '<button class="btn sec" onclick="bukaForm(' + ri + ',' + k + ')">&#8595; Unduh</button>';
-}
-/* Klik Unduh: tampilkan isian kode di baris itu, lalu fokus ke kolom kode */
-function bukaForm(ri, k) {
-var r = DATA_ANTRIAN[ri];
-FORM_OPEN[r.id] = k;
-renderAntrian();
-setTimeout(function () { var el = $('kd' + ri); if (el) el.focus(); }, 0);
+return '<span class="small">Isi kode verifikasi</span>';
 }
 /* Kotak kode verifikasi: satu isian per permohonan */
 function kodeBox(r, ri) {
@@ -381,21 +294,18 @@ DATA_ANTRIAN.forEach(function (r, ri) {
 if (f && r.sekolah !== f) return;
 var n = Math.max(r.kegiatan.length, 1);
 var cat = r.catatan ? '<div class="small">' + esc(r.catatan) + '</div>' : '';
-var sts = [];
-for (var q = 0; q < n; q++) sts.push((r.statusItem && r.statusItem[q]) || r.status);
-var kodeK = sts.indexOf('Terbit');
 for (var k = 0; k < n; k++) {
 var nama = r.kegiatan[k] || '-';
 var st = (r.statusItem && r.statusItem[k]) || r.status;
 html += '<tr class="' + (k < n - 1 ? 'in' : '') + '">';
 if (k === 0) {
 html += '<td class="sp" rowspan="' + n + '">' + esc(r.id) + '</td>' +
-'<td class="sp" rowspan="' + n + '">' + esc(r.sekolah) + '<div class="small">' + esc(r.hal) + '</div>' + cat + '</td>';
+'<td class="sp" rowspan="' + n + '">' + esc(r.sekolah) + '<div class="small">' + esc(r.hal) + '</div>' + cat + kodeBox(r, ri) + '</td>';
 }
 html += '<td><b>' + esc(nama) + '</b></td>';
 if (k === 0) html += '<td class="sp" rowspan="' + n + '">' + esc(r.waktu) + '</td>';
 html += '<td><span class="badge ' + esc(st) + '">' + esc(st) + '</span></td>' +
-'<td class="dl">' + sertCell(r, ri, k, st, k === kodeK) + '</td></tr>';
+'<td class="dl">' + sertCell(r, ri, k, st) + '</td></tr>';
 }
 });
 $('tbAntrian').innerHTML = html || '<tr><td colspan="6">Belum ada permohonan.</td></tr>';
@@ -501,7 +411,6 @@ return main +
 '<tr id="dr' + i + '" class="hidden"><td colspan="6" style="background:#f8fafc;padding:14px 16px">' + detail + '</td></tr>';
 }).join('');
 $('adminList').innerHTML = '<div class="card"><div class="wrap"><table class="antr">' +
-'<colgroup><col style="width:70px"><col style="width:250px"><col><col style="width:130px"><col style="width:120px"><col style="width:110px"></colgroup>' +
 '<thead><tr><th>No</th><th>Sekolah</th><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th></th></tr></thead>' +
 '<tbody>' + rows + '</tbody></table></div></div>';
 }
